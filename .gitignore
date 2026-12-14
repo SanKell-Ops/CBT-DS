@@ -18,6 +18,7 @@ application/logs/*
 /orm/
 #/vendor/
 /nbproject/private/
+<<<<<<< HEAD
 .env
 .env.example
 uploads/*
@@ -28,3 +29,5 @@ uploads/*
 !/uploads/.gitkeep
 !.env.example
 .idea/
+=======
+>>>>>>> origin/main
