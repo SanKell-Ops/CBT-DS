@@ -1,11 +1,13 @@
+
 FROM php:8.2-apache
 
 # Metadata
 LABEL maintainer="GarudaCBT Community"
 LABEL description="Garuda CBT (Gabungan Aplikasi Rapor, Ujian dan E-Learning) Container"
 
-# Install ekstensi sistem yang dibutuhkan CodeIgniter 3, PhpSpreadsheet, PhpWord, dan DomPDF
+# Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libicu-dev \
     libfreetype6-dev \
     libjpeg62-turbo-dev \
     libpng-dev \
@@ -16,56 +18,65 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     curl \
     mariadb-client \
+    pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-# Konfigurasi & instalasi ekstensi PHP
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+# Configure and install PHP extensions
+RUN docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         mysqli \
         pdo_mysql \
         gd \
         zip \
         opcache \
-        fileinfo \
         calendar \
         bcmath \
         intl
 
-# Aktifkan modul Apache rewrite dan headers
+# Enable Apache modules
 RUN a2enmod rewrite headers
 
-# Salin konfigurasi VirtualHost Apache
+# Copy Apache VirtualHost configuration
 COPY docker/apache/000-default.conf /etc/apache2/sites-available/000-default.conf
 
-# Salin konfigurasi PHP khusus
+# Copy custom PHP configuration
 COPY docker/php/php.ini $PHP_INI_DIR/conf.d/custom.ini
 
-# Set direktori kerja
+# Set working directory
 WORKDIR /var/www/html
 
-# Salin source code aplikasi
+# Copy application source code
 COPY . /var/www/html/
 
-# Salin dan berikan izin eksekusi skrip entrypoint
+# Copy entrypoint script
 COPY docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# Pastikan folder penyimpanan dan cache memiliki hak akses ke www-data
-RUN mkdir -p /var/www/html/uploads \
-             /var/www/html/backups \
-             /var/www/html/application/cache \
-             /var/www/html/application/logs \
-    && chown -R www-data:www-data /var/www/html/uploads \
-                                  /var/www/html/backups \
-                                  /var/www/html/application/cache \
-                                  /var/www/html/application/logs \
-                                  /var/www/html/application/config/database.php \
-    && chmod -R 775 /var/www/html/uploads \
-                    /var/www/html/backups \
-                    /var/www/html/application/cache \
-                    /var/www/html/application/logs
+# Create required application directories
+RUN mkdir -p \
+    /var/www/html/uploads \
+    /var/www/html/backups \
+    /var/www/html/application/cache \
+    /var/www/html/application/logs
 
+# Set permissions
+RUN chown -R www-data:www-data \
+    /var/www/html/uploads \
+    /var/www/html/backups \
+    /var/www/html/application/cache \
+    /var/www/html/application/logs \
+    && chmod -R 775 \
+    /var/www/html/uploads \
+    /var/www/html/backups \
+    /var/www/html/application/cache \
+    /var/www/html/application/logs
+
+# Expose Apache port
 EXPOSE 80
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+
 CMD ["apache2-foreground"]
