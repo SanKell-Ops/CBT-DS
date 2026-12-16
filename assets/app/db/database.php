@@ -6,10 +6,10 @@ $query_builder = TRUE;
 
 $db['default'] = array(
     'dsn'	=> '',
-    'hostname' => '%localhost%',
-    'username' => '%root%',
-    'password' => '%root%',
-    'database' => '%garudacbt%',
+    'hostname' => '127.0.0.1',
+    'username' => '',
+    'password' => '',
+    'database' => 'garudacbt',
     'dbdriver' => 'mysqli',
     'dbprefix' => '',
     'pconnect' => FALSE,
